@@ -60,7 +60,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(350px,400px);min-he
 #modes button.on{outline:3px solid #fff;outline-offset:-6px}
 #clock{font-size:34px;line-height:1;white-space:nowrap}
 #right{background:var(--pan);display:grid;grid-template-rows:auto minmax(110px,42%) auto 1fr;min-height:0;overflow:hidden}
-#ltool{display:flex;gap:6px;padding:10px 10px 6px}#ltool button{flex:none}
+#ltool{display:flex;gap:6px;padding:10px 10px 6px}#ltool button{flex:none;padding:0 10px}#ltool input{flex:1 1 70px}#ltool select{flex:1 1 118px}
 #list{overflow:auto;margin:0;padding:0;-webkit-overflow-scrolling:touch}
 .cue{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:2px 8px;width:100%;padding:8px 12px;min-height:58px;border-radius:0;background:none;border-top:1px solid var(--line);text-align:start;white-space:normal;align-items:start}
 .cue.in{background:#2f3b4a}
@@ -91,6 +91,7 @@ th,td{padding:2px 4px;text-align:center;font-weight:500;font-size:14px;border-to
 th:first-child,td:first-child{text-align:start}
 td label{display:grid;place-items:center;min-height:40px}
 .scroll{overflow-x:auto}
+.tools{display:grid;gap:8px}.tools button{display:grid;gap:2px;justify-content:stretch;justify-items:start;text-align:start;white-space:normal;padding:10px 14px;min-height:56px}.bar{display:flex;width:100%;height:6px;margin-top:6px;border-radius:3px;overflow:hidden;background:var(--line)}.bar i{height:100%}
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#fdfdfb;color:#17151a;padding:12px 18px;border-radius:8px;max-width:min(560px,92vw);box-shadow:0 6px 24px #0009;z-index:9;font-weight:500}
 #toast[hidden]{display:none}
 .talent header,.talent #right,.talent #line,.talent #trans .row{display:none}
@@ -123,7 +124,8 @@ body.talent{grid-template-rows:minmax(0,1fr)}.talent main{grid-template-columns:
  <button id="bUndo" class="q" aria-label="Rückgängig"><span class="wide">Rückgängig</span><span class="nar" aria-hidden="true">↶</span></button>
  <button id="bTalent">Sprecheransicht</button>
  <button id="bExport">Export</button>
- <button id="bSet">Einstellungen</button>
+ <button id="bTools">Werkzeuge</button>
+ <button id="bSet" aria-label="Einstellungen"><span class="wide">Einstellungen</span><span class="nar" aria-hidden="true">⚙︎</span></button>
 </header>
 <input type="file" id="file" multiple accept="video/*,audio/*,.mov,.mp4,.m4v,.wav,.mp3,.m4a,.aif,.aiff,.csv,.tsv,.txt,.srt,.zip">
 <input type="file" id="fileME" accept="audio/*,.wav,.mp3,.m4a,.aif,.aiff">
@@ -162,7 +164,7 @@ body.talent{grid-template-rows:minmax(0,1fr)}.talent main{grid-template-columns:
   <div id="ltool">
    <input id="q" type="search" placeholder="Text, Sequenz …" aria-label="Cues durchsuchen">
    <select id="fchar" aria-label="Nach Rolle filtern"></select>
-   <button id="tMulti" aria-pressed="false" title="Mehrere Cues wählen">Mehrere</button>
+   <button id="tOpen" aria-pressed="false" title="Nur Cues ohne Take zeigen">Offene</button><button id="tMulti" aria-pressed="false" title="Mehrere Cues wählen">Mehrere</button>
   </div>
   <div id="list"></div>
   <div id="tabs"><button data-tab="text">Dialog</button><button data-tab="takes">Takes</button><button data-tab="cd">Vorzähler</button></div>
@@ -261,7 +263,7 @@ if(NAT)navigator.storage?.persist?.().catch(()=>{});
 const PWA=!!window.ADR_PWA,HOME=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
 if(PWA&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 function pwaSave(name,b){
-  const f=new File([b],name,{type:b.type||{wav:'audio/wav',zip:'application/zip',csv:'text/csv',srt:'text/plain'}[name.split('.').pop()]||'application/octet-stream'});
+  const f=new File([b],name,{type:b.type||{wav:'audio/wav',zip:'application/zip',csv:'text/csv',srt:'text/plain',html:'text/html'}[name.split('.').pop()]||'application/octet-stream'});
   if(!navigator.canShare?.({files:[f]}))return false;
   dlg('Datei ist fertig',`<p style="margin:0"><strong>${esc(name)}</strong> <span class="mute">${f.size<1048576?Math.ceil(f.size/1024)+' KB':(f.size/1048576).toFixed(1).replace('.',',')+' MB'}</span></p><div class="row"><button data-a="go">Sichern oder teilen</button></div>`,{async go(){
     try{await navigator.share({files:[f]});$('dlg').close();toast('Datei übergeben: '+name)}catch(e){if(e.name!=='AbortError')toast('Teilen hat nicht geklappt: '+e.message,7000)}
@@ -509,8 +511,9 @@ function select(id,go=true){
   if(multi){if(SEL.has(id)&&SEL.size>1){SEL.delete(id);if(cur===id)cur=[...SEL][0]}else{SEL.add(id);cur=id}}else{SEL=new Set([id]);cur=id}
   lastKey=null;const c=cue();if(go&&c)locate(c.in);renderList();renderDetail();save();
 }
-function visible(){const q=$('q').value.toLowerCase(),f=$('fchar').value;return P.cues.filter(c=>(!f||c.char===f)&&(!q||[c.nr,c.seq,c.shot,c.char,c.text,c.note].join(' ').toLowerCase().includes(q)))}
-async function step(d){if(R)await stop(false);const l=visible();if(!l.length)return;const i=l.findIndex(c=>c.id===cur),n=l[clamp(i+d,0,l.length-1)];multi=false;$('tMulti').setAttribute('aria-pressed',false);select(n.id);$('list').querySelector('.cur')?.scrollIntoView({block:'nearest'})}
+let onlyOpen=false;
+function visible(){const q=$('q').value.toLowerCase(),f=$('fchar').value;return P.cues.filter(c=>(!onlyOpen||isOpen(c))&&(!f||c.char===f)&&(!q||[c.nr,c.seq,c.shot,c.char,c.text,c.note].join(' ').toLowerCase().includes(q)))}
+async function step(d){if(R)await stop(false);const l=visible();if(!l.length)return;const i=l.findIndex(c=>c.id===cur),x=cue()?.in??pos,n=i>=0?l[clamp(i+d,0,l.length-1)]:d>0?l.find(c=>c.in>x)||l.at(-1):l.filter(c=>c.in<x).at(-1)||l[0];multi=false;$('tMulti').setAttribute('aria-pressed',false);select(n.id);$('list').querySelector('.cur')?.scrollIntoView({block:'nearest'})}
 function setEdge(k){const c=cue();if(!c)return;const t=snap(pos),mi=1/rate()[0];if(k==='in'?t>c.out-mi:t<c.in+mi)return toast(k==='in'?'In muss vor Out liegen.':'Out muss nach In liegen.');mut();c[k]=t;sortCues();save();renderList();if(!R)renderDetail()}
 const state=c=>c.ok?['Fertig','#4cd97b']:c.takes.length?[c.takes.length+(c.takes.length>1?' Takes':' Take'),'#ffd60a']:['Offen','#b1a9bd'];
 const INKS=['#17151a','#b3123c','#0b5cad','#0b7a53','#8a3ab9','#a84f00'];
@@ -528,7 +531,7 @@ function renderHead(){
 }
 function renderList(){
   const l=visible(),top=$('list').scrollTop;
-  $('list').innerHTML=l.map(c=>{const[s]=state(c);return`<button class="cue${c.id===cur?' cur':SEL.has(c.id)?' in':''}" data-id="${c.id}"><b>${esc(c.nr)}</b><span><strong>${esc(c.char||'Ohne Rolle')}</strong> <span class="tc mute">${c.off?"off ":""}${tc(c.in)}${c.seq||c.shot?" · "+esc([c.seq,c.shot].filter(Boolean).join(" ")):""}</span></span><span class="st mute">${s}</span><p>${esc(c.text||'Noch kein Dialog')}</p></button>`}).join('')||'<p class="mute" style="padding:12px">Keine Cues. Mit „+ Cue“ entsteht einer an der aktuellen Position.</p>';
+  $('list').innerHTML=l.map(c=>{const[s]=state(c);return`<button class="cue${c.id===cur?' cur':SEL.has(c.id)?' in':''}" data-id="${c.id}"><b>${esc(c.nr)}</b><span><strong>${esc(c.char||'Ohne Rolle')}</strong> <span class="tc mute">${c.off?"off ":""}${tc(c.in)}${c.seq||c.shot?" · "+esc([c.seq,c.shot].filter(Boolean).join(" ")):""}</span></span><span class="st mute">${s}</span><p>${esc(c.text||'Noch kein Dialog')}</p></button>`}).join('')||(P.cues.length?'<p class="mute" style="padding:12px">Kein Cue passt zu Suche und Filter.</p>':'')||'<p class="mute" style="padding:12px">Keine Cues. Mit „+ Cue“ entsteht einer an der aktuellen Position.</p>';
   $('list').scrollTop=top;dirty=true;
 }
 const F=(id,l,val,x='')=>`<label>${l}<input id="${id}" value="${esc(val)}" ${x}></label>`;
@@ -780,7 +783,7 @@ async function out(name,data){ // auf claude.ai sind WAV und SRT nur im ZIP erla
   if(window.claude?.use){
     if(DL===undefined)await Promise.race([dlP,wait(4000)]);
     if(!DL)return toast('Speichern ist in dieser Ansicht nicht verfügbar. Bitte in Safari auf claude.ai öffnen.',7000);
-    let fn=name,b=u instanceof Blob?u:new Blob([u]);if(/\.(wav|srt)$/.test(name)){b=zip([[name,u]]);fn=name.replace(/\.\w+$/,'.zip')}
+    let fn=name,b=u instanceof Blob?u:new Blob([u]);if(/\.(wav|srt|html)$/.test(name)){b=zip([[name,u]]);fn=name.replace(/\.\w+$/,'.zip')}
     try{await DL.save({filename:fn,data:b});toast('Datei übergeben: '+fn)}catch(e){toast(e.code==='declined'?'Speichern abgebrochen.':'Speichern hat nicht geklappt: '+(e.message||e.code),7000)}
   }else{const a=document.createElement('a');a.href=URL.createObjectURL(u instanceof Blob?u:new Blob([u]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);toast('Datei gespeichert: '+name)}
 }
@@ -892,6 +895,110 @@ function exportDlg(){
 }
 const uniq=F=>{const s={};return F.map(([n,d])=>{const k=s[n]=(s[n]||0)+1;return[k>1?n.replace(/(\.\w+)$/,`_${k}$1`):n,d]})};
 
+/* ---------- Werkzeuge ---------- */
+const isOpen=c=>!c.ok&&!c.takes.length,roles=()=>[...new Set(P.cues.map(c=>c.char))].sort();
+const mmss=s=>`${Math.floor(s/60)}:${String(Math.round(s)%60).padStart(2,'0')}`;
+const goCue=id=>{$('dlg').close();multi=false;$('tMulti').setAttribute('aria-pressed',false);tab='text';select(id);$('list').querySelector('.cur')?.scrollIntoView({block:'center'})};
+const setOpen=on=>{onlyOpen=on;$('tOpen').setAttribute('aria-pressed',on)};
+const BACK='<div class="row"><button data-a="back">Alle Werkzeuge</button></div>';
+function tools(){
+  if(R)stop(false);
+  const T=[['prog','Fortschritt','Was je Rolle noch offen ist, mit Sprung zum nächsten offenen Cue'],['chk','Liste prüfen','Findet Überschneidungen, zu lange Texte, doppelte IDs und Takes mit Pegelproblemen'],['rep','Suchen und ersetzen','Dialogtexte ändern, Rollen umbenennen oder zusammenlegen'],['shi','Timecodes verschieben','Alle Cues, eine Rolle oder alles ab dem aktuellen Cue versetzen'],['micc','Mikrofon-Check','Misst Raumgeräusch und Sprechpegel und stellt den Eingang ein'],['scr','Sprecherskript','Textliste je Rolle zum Drucken oder Weitergeben']];
+  dlg('Werkzeuge',`<div class="tools">${T.map(([a,t,x])=>`<button data-a="${a}"><strong>${t}</strong><span class="mute">${x}</span></button>`).join('')}</div>`,{prog:toolProg,chk:toolCheck,rep:toolRep,shi:toolShift,micc:toolMic,scr:toolScript});
+}
+function toolProg(){
+  const row=(name,l,key)=>{const ok=l.filter(c=>c.ok).length,rec=l.filter(c=>!c.ok&&c.takes.length).length,op=l.filter(isOpen),n=l.length||1;
+    return`<button data-a="go" data-r="${esc(key)}"${op.length?'':' disabled'}><span><strong>${esc(name)}</strong> <span class="mute">${op.length?`${op.length} offen, ${mmss(op.reduce((s,c)=>s+c.out-c.in,0))} min Dialog`:'nichts mehr offen'}</span></span><span class="mute">${ok} fertig, ${rec} aufgenommen, ${l.length} gesamt</span><i class="bar"><i style="width:${ok/n*100}%;background:var(--rev)"></i><i style="width:${rec/n*100}%;background:var(--reh)"></i></i></button>`};
+  dlg('Fortschritt',(P.cues.length?`<div class="tools">${row('Alle Rollen',P.cues,'*')}${roles().map(r=>row(r||'Ohne Rolle',P.cues.filter(c=>c.char===r),'='+r)).join('')}</div><p class="mute" style="margin:0">Antippen zeigt nur die offenen Cues der Rolle und springt zum nächsten ab der aktuellen Position.</p>`:'<p class="mute" style="margin:0">Es gibt noch keine Cues.</p>')+BACK,{back:tools,go(b){
+    const k=b.dataset.r,r=k==='*'?null:k.slice(1),l=P.cues.filter(c=>isOpen(c)&&(r===null||c.char===r)),n=l.find(c=>c.in>=pos-1e-3)||l[0];
+    $('q').value='';$('fchar').value=r||'';setOpen(true);if(n)goCue(n.id)}});
+}
+function findIssues(){
+  const L=[],add=(c,t)=>L.push([c,t]),ids=new Map(),med=P.clips.filter(c=>c.kind==='media'),last=new Map();
+  for(const c of P.cues)ids.set(c.nr,(ids.get(c.nr)||0)+1);
+  for(const c of [...P.cues].sort((a,b)=>a.in-b.in)){
+    const len=c.out-c.in,cps=c.text.length/len,p=last.get(c.char),t=bestTake(c);
+    if(!c.text.trim())add(c,'Kein Dialogtext');
+    if(!c.char)add(c,'Keine Rolle');
+    if(ids.get(c.nr)>1)add(c,'ID kommt mehrfach vor');
+    if(p&&c.in<p.out-1e-3)add(c,`Überschneidet sich mit Cue ${p.nr} derselben Rolle`);
+    if(!p||c.out>p.out)last.set(c.char,c);
+    if(cps>20&&c.text.length>8)add(c,`Viel Text: ${cps.toFixed(0)} Zeichen pro Sekunde`);
+    if(len<.2)add(c,`Sehr kurz: ${len.toFixed(2).replace('.',',')} s`);
+    if(med.length&&!med.some(m=>c.in>=m.start-1e-3&&c.out<=m.start+m.dur+.05))add(c,'Liegt außerhalb des geladenen Videos');
+    if(t?.peak>=.99)add(c,`Take ${t.no} ist übersteuert`);
+    if(t&&t.peak<.002)add(c,`Take ${t.no} ist fast stumm`);
+  }
+  return L;
+}
+function toolCheck(){
+  const L=findIssues();
+  dlg('Liste prüfen',(L.length?`<p style="margin:0">${L.length===1?'1 Hinweis':L.length+' Hinweise'} bei ${P.cues.length} Cues. Antippen springt zum Cue.</p><div class="tools">${L.map(([c,t])=>`<button data-a="go" data-id="${c.id}"><strong>${esc(t)}</strong><span class="mute">${esc(c.nr)} · ${esc(c.char||'Ohne Rolle')} · ${tc(c.in)} · ${esc(c.text.slice(0,60))}</span></button>`).join('')}</div>`:`<p style="margin:0">Alles in Ordnung: keine Auffälligkeiten bei ${P.cues.length} Cues.</p>`)+BACK,{back:tools,go(b){$('q').value='';$('fchar').value='';setOpen(false);goCue(b.dataset.id)}});
+}
+function toolRep(){
+  const rx=()=>{const s=$('rA').value;return s?new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),$('rC').checked?'gu':'giu'):null};
+  const count=()=>{const r=rx();$('rN').textContent=r?`${P.cues.reduce((n,c)=>n+(c.text.match(r)||[]).length,0)} Treffer`:'Suchtext eingeben'};
+  dlg('Suchen und ersetzen',`<h3 style="margin:0">Im Dialogtext</h3><div class="g2">${F('rA','Suchen','')}${F('rB','Ersetzen durch','')}</div>${CK('rC','Groß- und Kleinschreibung beachten',true)}<div class="row"><button data-a="rep">Alle ersetzen</button><span class="mute" id="rN">Suchtext eingeben</span></div>
+  <h3>Rolle umbenennen</h3><div class="g2"><label>Rolle<select id="rR">${roles().map(r=>`<option value="${esc(r)}">${esc(r||'Ohne Rolle')} (${P.cues.filter(c=>c.char===r).length})</option>`).join('')}</select></label><label>Neuer Name<input id="rT" list="rL"></label></div><datalist id="rL">${roles().map(r=>`<option value="${esc(r)}">`).join('')}</datalist>
+  <div class="row"><button data-a="ren">Umbenennen</button><span class="mute">Ein vorhandener Name legt beide Rollen zusammen.</span></div>${BACK}`,{back:tools,change:count,
+    rep(){const r=rx();if(!r)return toast('Bitte einen Suchtext eingeben.');const l=P.cues.filter(c=>c.text.search(r)>=0),to=$('rB').value;if(!l.length)return toast('Keine Treffer.');mut();for(const c of l)c.text=c.text.replace(r,()=>to);save();renderAll();count();toast(`${l.length===1?'1 Cue':l.length+' Cues'} geändert. „Rückgängig“ nimmt es zurück.`)},
+    ren(){const a=$('rR').value,b=$('rT').value.trim();if(!b)return toast('Bitte einen neuen Namen eingeben.');const l=P.cues.filter(c=>c.char===a);if(a===b||!l.length)return;mut();l.forEach(c=>c.char=b);save();renderAll();toolRep();toast(`${l.length===1?'1 Cue gehört':l.length+' Cues gehören'} jetzt zu ${b}.`)}});
+  $('rA').oninput=count;
+}
+function toolShift(){
+  const c=cue();
+  dlg('Timecodes verschieben',`<div class="g2"><label>Welche Cues<select id="sW"><option value="all">Alle ${P.cues.length} Cues</option>${c?`<option value="from">Ab Cue ${esc(c.nr)} (${tc(c.in)}) bis zum Ende</option><option value="role">Nur ${esc(c.char||'ohne Rolle')}</option>`:''}</select></label><label>Richtung<select id="sD"><option value="1">Später (+)</option><option value="-1">Früher (−)</option></select></label></div>
+  ${F('sT','Versatz (Stunden:Minuten:Sekunden:Bilder)','00:00:00:00','class="tc" inputmode="numeric"')}
+  ${CK('sK','Vorhandene Takes mitverschieben',true)}
+  <div class="row"><button data-a="do">Verschieben</button>${c?'<button data-a="fit">Versatz ausrechnen: aktueller Cue zum Positionszeiger</button>':''}</div>${BACK}`,{back:tools,
+    fit(){const d=snap(pos)-c.in;$('sD').value=d<0?-1:1;$('sT').value=tc(Math.abs(d))},
+    do(){const v=parseTC($('sT').value);if(v==null)return toast('Bitte einen gültigen Timecode eingeben, zum Beispiel 00:00:02:12.');const d=v*$('sD').value,w=$('sW').value,l=P.cues.filter(q=>w==='all'||w==='from'&&q.in>=c.in-1e-6||w==='role'&&q.char===c.char);
+      if(!d||!l.length)return toast('Der Versatz ist null.');if(l.some(q=>q.in+d<0))return toast('Damit lägen Cues vor 00:00:00:00.');
+      const k=$('sK').checked,half=.5/rate()[0];mut();for(const q of l){const a=q.in;q.in=snap(q.in+d+half*.2);q.out=snap(q.out+d+half*.2);if(k)q.takes.forEach(t=>t.at+=q.in-a)}
+      sortCues();save();$('dlg').close();if(cue())locate(cue().in);renderAll();toast(`${l.length===1?'1 Cue':l.length+' Cues'} verschoben. „Rückgängig“ nimmt es zurück.`)}});
+}
+const dbf=x=>20*Math.log10(Math.max(x,1e-6));
+function micVerdict(x,sr,quietEnd,from){
+  const B=Math.round(sr*.05),rms=(a,b)=>{const o=[];for(let i=a;i+B<=b;i+=B){let s=0;for(let j=i;j<i+B;j++)s+=x[j]*x[j];o.push(Math.sqrt(s/B))}return o};
+  let pk=0;for(let i=from;i<x.length;i++)pk=Math.max(pk,Math.abs(x[i]));
+  const q=rms(Math.round(sr*.4),quietEnd),sp=rms(from,x.length).sort((a,b)=>b-a),n=dbf(q.length?median(q):0),p=dbf(pk),s=dbf(sp[Math.floor(sp.length*.2)]||0),R=[];
+  const dead=p<-60;
+  R.push(dead?['rec','Es kommt kein Signal an. Bitte Eingang und Kabel prüfen.']:pk>=.99?['rec','Übersteuert. Bitte am Interface leiser stellen oder mehr Abstand halten.']:p>-3?['reh','Knapp an der Grenze. Etwas leiser stellen.']:p<-24?['reh','Zu leise. Näher ans Mikrofon oder Eingang lauter stellen.']:['rev','Der Sprechpegel passt.']);
+  if(!dead)R.push(n<-60?['rev','Der Raum ist sehr ruhig.']:n<-48?['rev','Das Raumgeräusch ist in Ordnung.']:['reh','Deutliches Raumgeräusch. Fenster schließen, Lüfter und Geräte ausschalten.']);
+  if(!dead&&s-n<25)R.push(['reh','Stimme und Raumgeräusch liegen nah beieinander.']);
+  return{n,p,s,dead,R};
+}
+function toolMic(){
+  let live=true,busy=false;
+  const show=(a,b)=>{if(live&&$('mT'))$('mT').innerHTML=`<strong style="font-size:22px">${a}</strong><br><span class="mute">${b}</span>`};
+  dlg('Mikrofon-Check',`<p id="mT" style="margin:0"><strong style="font-size:22px">Bereit</strong><br><span class="mute">Erst 3 Sekunden Stille, dann 5 Sekunden in normaler Lautstärke sprechen.</span></p><div id="mR"></div><div class="row"><button data-a="go">Check starten</button></div>${BACK}`,{back(){live=false;tools()},close(){live=false},
+    async go(){
+      if(busy||R)return;busy=true;$('mR').innerHTML='';
+      try{
+        if(!await micOn())return;
+        show('Bitte ganz still sein','Das Raumgeräusch wird gemessen.');capStart();await wait(3000);
+        show('Jetzt sprechen','Am besten einen Satz aus dem Dialog, so laut wie bei der Aufnahme.');await wait(5000);
+        const c=await capEnd();if(!live||!$('mT'))return;if(!c)return show('Keine Aufnahme erhalten','Bitte noch einmal versuchen.');
+        const sr=ctx.sampleRate,v=micVerdict(c.m,sr,Math.round(sr*2.9),Math.round(sr*3.4)),g=clamp(Math.round(S.ig-9-v.p),-24,24),f=x=>x.toFixed(0).replace('-','−')+' dB';
+        show('Ergebnis',`Spitze ${f(v.p)}, Sprache ${f(v.s)}, Raum ${f(v.n)}`);
+        $('mR').innerHTML=v.R.map(([k,t])=>`<p style="margin:0 0 6px"><span style="color:var(--${k})">●</span> ${t}</p>`).join('')+(!v.dead&&v.p<-1&&g!==S.ig?`<div class="row"><button data-a="gain" data-g="${g}">Eingang auf ${g>0?'+':''}${g} dB stellen</button><span class="mute">jetzt ${S.ig>0?'+':''}${S.ig} dB</span></div>`:'');
+      }finally{busy=false}
+    },
+    gain(b){S.ig=+b.dataset.g;levels();save();b.disabled=true;toast(`Eingang steht auf ${S.ig>0?'+':''}${S.ig} dB. Am besten den Check wiederholen.`)}});
+}
+function scriptHTML(role,ctxOn,big){
+  const all=[...P.cues].sort((a,b)=>a.in-b.in),l=all.filter(c=>role===null||c.char===role),name=role===null?'Alle Rollen':role||'Ohne Rolle';
+  const rows=l.map(c=>{const i=all.indexOf(c),p=ctxOn&&role!==null?all[i-1]:null,k=p&&p.char!==role&&c.in-p.out<5;
+    return`${k?`<tr class="k"><td></td><td></td><td>${esc(p.char)}: ${esc(p.text)}</td><td></td></tr>`:''}<tr><td><b>${esc(c.nr)}</b><br>${esc([c.seq,c.shot].filter(Boolean).join(' '))}</td><td>${tc(c.in)}<br>${(c.out-c.in).toFixed(1).replace('.',',')} s</td><td class="t">${role===null?`<small>${esc(c.char)}${c.off?' (off)':''}</small><br>`:c.off?'<small>(off)</small> ':''}${esc(c.text).replace(/\n/g,'<br>')}${c.note?`<br><i>${esc(c.note)}</i>`:''}</td><td class="b">${c.ok||c.takes.length?'☑':'☐'}</td></tr>`}).join('\n');
+  return`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(P.name)} – ${esc(name)}</title><style>body{font:14px/1.4 -apple-system,system-ui,sans-serif;color:#111;background:#fff;margin:24px;max-width:900px}h1{font-size:24px;margin:0}table{border-collapse:collapse;width:100%;margin-top:16px}td{border-top:1px solid #bbb;padding:8px 10px 8px 0;vertical-align:top}td:nth-child(-n+2){white-space:nowrap;font-variant-numeric:tabular-nums}.t{font-size:${big?22:17}px;width:100%}.b{font-size:22px}.k td{color:#666;font-style:italic;border-top:1px solid #bbb;padding-bottom:0}.k+tr td{border-top:0}tr{break-inside:avoid}.k{break-after:avoid}@media print{body{margin:0;max-width:none}}</style></head><body><h1>${esc(name)}</h1><div>${esc(P.name)}, ${l.length===1?'1 Cue':l.length+' Cues'}, ${mmss(l.reduce((s,c)=>s+c.out-c.in,0))} min Dialog, ${esc(P.fps)} fps</div><table>${rows}</table></body></html>`;
+}
+function toolScript(){
+  const f=$('fchar').value||cue()?.char;
+  dlg('Sprecherskript',`<label>Rolle<select id="kR"><option value="*">Alle Rollen</option>${roles().map(r=>`<option value="${esc('='+r)}"${r===f?' selected':''}>${esc(r||'Ohne Rolle')} (${P.cues.filter(c=>c.char===r).length})</option>`).join('')}</select></label>${CK('kC','Vorherigen Satz der anderen Rolle als Anschluss zeigen',true)}${CK('kB','Große Schrift',false)}
+  <div class="row"><button data-a="mk">Skript erstellen</button></div><p class="mute" style="margin:0">Es entsteht eine HTML-Datei. Sie lässt sich in jedem Browser öffnen und von dort drucken oder als PDF sichern.</p>${BACK}`,{back:tools,
+    mk(){const k=$('kR').value,r=k==='*'?null:k.slice(1);out(clean(P.name)+'_Skript_'+clean(r===null?'alle':r||'ohne-Rolle')+'.html',enc(scriptHTML(r,$('kC').checked,$('kB').checked)))}});
+}
+
 /* ---------- Ereignisse ---------- */
 $('bPlay').onclick=()=>start('play');$('bReh').onclick=()=>start('reh');$('bRec').onclick=()=>start('rec');$('bRev').onclick=()=>start('rev');
 for(const[i,k]of[['tFree','free'],['tPre','usePre'],['tLoop','loop'],['tGuide','guide'],['tSync','sync']])$(i).onclick=()=>{S[k]=!S[k];levels();save();renderHead()};
@@ -900,7 +1007,7 @@ $('bPrev').onclick=$('tPrev').onclick=()=>step(-1);$('bNext').onclick=$('tNext')
 const jog=n=>locate(snap(pos)+n/rate()[0]);$('bB').onclick=()=>jog(-1);$('bF').onclick=()=>jog(1);
 $('bNew').onclick=()=>{mut();if(P.demo&&!P.clips.length)P.demo=false;const c=newCue(pos,pos+2);cur=c.id;SEL=new Set([c.id]);tab='text';save();renderAll();$('list').querySelector('.cur')?.scrollIntoView({block:'nearest'});if(!R)$('eText').focus()};
 $('bIn').onclick=()=>setEdge('in');$('bOut').onclick=()=>setEdge('out');
-$('bUndo').onclick=doUndo;$('bSet').onclick=settings;$('bExport').onclick=exportDlg;$('bClip').onclick=()=>clipDlg();
+$('bUndo').onclick=doUndo;$('bSet').onclick=settings;$('bTools').onclick=tools;$('tOpen').onclick=()=>{setOpen(!onlyOpen);renderList()};$('bExport').onclick=exportDlg;$('bClip').onclick=()=>clipDlg();
 const pick=a=>{$('file').accept=a;$('file').click()};$('bVid').onclick=()=>pick('video/*,audio/*,.mov,.mp4,.m4v,.wav,.mp3,.m4a,.aif,.aiff');$('bCsv').onclick=()=>pick('.csv,.tsv,.txt,.srt,text/csv,text/comma-separated-values,text/plain');
 $('file').onchange=e=>{const f=[...e.target.files];e.target.value='';importFiles(f)};
 $('fileME').onchange=async e=>{const f=e.target.files[0],c=clip();e.target.value='';if(!f||!c)return;try{await audio();toast('M&E wird gelesen …',15000);await ctx.decodeAudioData(await f.arrayBuffer());mut();c.me=f.name;meBuf.delete(c.id);await put('m:'+c.id,f);save();toast('M&E geladen.');if($('dlg').open)clipDlg()}catch{toast('Diese Audiodatei lässt sich nicht lesen.')}};
