@@ -20,6 +20,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-s
 button,input,select,textarea{font:inherit;color:inherit}
 button,.file{min-height:44px;padding:0 14px;border:0;border-radius:8px;background:var(--up);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;-webkit-user-select:none;user-select:none}
 button:active,.file:active{filter:brightness(1.3)}
+a.file{color:inherit;text-decoration:none}a.file[hidden]{display:none}
 button:disabled{opacity:.4;cursor:default}
 button.q{background:none}
 button[aria-pressed=true]{background:var(--sel);color:#0e1a24}
@@ -512,7 +513,7 @@ function select(id,go=true){
   lastKey=null;const c=cue();if(go&&c)locate(c.in);renderList();renderDetail();save();
 }
 let onlyOpen=false;
-function visible(){const q=$('q').value.toLowerCase(),f=$('fchar').value;return P.cues.filter(c=>(!onlyOpen||isOpen(c))&&(!f||c.char===f)&&(!q||[c.nr,c.seq,c.shot,c.char,c.text,c.note].join(' ').toLowerCase().includes(q)))}
+function visible(){const q=$('q').value.toLowerCase(),f=$('fchar').value;return P.cues.filter(c=>(!onlyOpen||isOpen(c))&&(!f||c.char===f)&&(!q||[c.nr,c.seq,c.shot,c.char,c.text,c.note,c.sfx].join(' ').toLowerCase().includes(q)))}
 async function step(d){if(R)await stop(false);const l=visible();if(!l.length)return;const i=l.findIndex(c=>c.id===cur),x=cue()?.in??pos,n=i>=0?l[clamp(i+d,0,l.length-1)]:d>0?l.find(c=>c.in>x)||l.at(-1):l.filter(c=>c.in<x).at(-1)||l[0];multi=false;$('tMulti').setAttribute('aria-pressed',false);select(n.id);$('list').querySelector('.cur')?.scrollIntoView({block:'nearest'})}
 function setEdge(k){const c=cue();if(!c)return;const t=snap(pos),mi=1/rate()[0];if(k==='in'?t>c.out-mi:t<c.in+mi)return toast(k==='in'?'In muss vor Out liegen.':'Out muss nach In liegen.');mut();c[k]=t;sortCues();save();renderList();if(!R)renderDetail()}
 const state=c=>c.ok?['Fertig','#4cd97b']:c.takes.length?[c.takes.length+(c.takes.length>1?' Takes':' Take'),'#ffd60a']:['Offen','#b1a9bd'];
@@ -531,7 +532,7 @@ function renderHead(){
 }
 function renderList(){
   const l=visible(),top=$('list').scrollTop;
-  $('list').innerHTML=l.map(c=>{const[s]=state(c);return`<button class="cue${c.id===cur?' cur':SEL.has(c.id)?' in':''}" data-id="${c.id}"><b>${esc(c.nr)}</b><span><strong>${esc(c.char||'Ohne Rolle')}</strong> <span class="tc mute">${c.off?"off ":""}${tc(c.in)}${c.seq||c.shot?" · "+esc([c.seq,c.shot].filter(Boolean).join(" ")):""}</span></span><span class="st mute">${s}</span><p>${esc(c.text||'Noch kein Dialog')}</p></button>`}).join('')||(P.cues.length?'<p class="mute" style="padding:12px">Kein Cue passt zu Suche und Filter.</p>':'')||'<p class="mute" style="padding:12px">Keine Cues. Mit „+ Cue“ entsteht einer an der aktuellen Position.</p>';
+  $('list').innerHTML=l.map(c=>{const[s]=state(c);return`<button class="cue${c.id===cur?' cur':SEL.has(c.id)?' in':''}" data-id="${c.id}"><b>${esc(c.nr)}</b><span><strong>${esc(c.char||'Ohne Rolle')}</strong> <span class="tc mute">${c.off?"off ":""}${tc(c.in)}${c.seq||c.shot?" · "+esc([c.seq,c.shot].filter(Boolean).join(" ")):""}</span></span><span class="st mute">${c.sfx?.trim()||c.sfxUrl?'♪ ':''}${s}</span><p>${esc(c.text||'Noch kein Dialog')}</p></button>`}).join('')||(P.cues.length?'<p class="mute" style="padding:12px">Kein Cue passt zu Suche und Filter.</p>':'')||'<p class="mute" style="padding:12px">Keine Cues. Mit „+ Cue“ entsteht einer an der aktuellen Position.</p>';
   $('list').scrollTop=top;dirty=true;
 }
 const F=(id,l,val,x='')=>`<label>${l}<input id="${id}" value="${esc(val)}" ${x}></label>`;
@@ -550,6 +551,8 @@ function renderDetail(){
     <label>Dialog<textarea id="eText" rows="3">${esc(c.text)}</textarea></label>
     <div class="g3">${F('eIn','In',tc(c.in),'class="tc" inputmode="numeric"')}${F('eOut','Out',tc(c.out),'class="tc" inputmode="numeric"')}<label>Länge<span class="tc" id="eLen" style="padding:10px 0">${(c.out-c.in).toFixed(2)} s, ${cps.toFixed(0)} Z/s</span></label></div>
     <label>Notiz für Regie und Schnitt<textarea id="eNote" rows="2">${esc(c.note)}</textarea></label>
+    <div class="g2">${F('eSfx','Geräusch (Suchbegriff)',c.sfx||'','placeholder="door metal close"')}${F('eSfxU','Soundly-Link',c.sfxUrl||'','inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://…"')}</div>
+    <div class="row"><button data-a="sfxc">Suchbegriff kopieren</button><a class="file" id="sfxGo" target="_blank" rel="noopener noreferrer"${webUrl(c.sfxUrl)?` href="${esc(webUrl(c.sfxUrl))}"`:' hidden'}>Link öffnen</a></div>
     ${CK('eOk','Cue ist fertig',c.ok)}
     <div class="row"><button data-a="move">Cue zum Positionszeiger</button><button data-a="dup">Duplizieren</button><button data-a="split">Am Zeiger teilen</button><button data-a="renum">IDs neu vergeben</button><button data-a="del">Löschen</button></div>`;
   }else{
@@ -738,12 +741,12 @@ async function importText(s,ext,fname=''){
   if(ext==='srt'||/\d\d:\d\d:\d\d[,.]\d{3}\s*-->/.test(s)){
     for(const b of s.replace(/^\uFEFF/,'').split(/\r?\n\s*\r?\n/)){const m=b.match(/(\d+:\d+:\d+[,.]\d{3})\s*-->\s*(\d+:\d+:\d+[,.]\d{3})[^\n]*\n([\s\S]*)/);if(m){let t=m[3].replace(/<[^>]+>/g,'').trim(),ch='';const n=t.match(/^([\p{Lu}][\p{L} .'-]{0,24}):\s+/u);if(n){ch=n[1];t=t.slice(n[0].length)}items.push({in:parseTC(m[1]),out:parseTC(m[2]),char:ch,text:t})}}
   }else{
-    const r=parseCSV(s),K={nr:/^(id|nr|nummer|cue|cue.?(id|nr|nummer)|marker.?id|#)$/i,char:/rolle|charakter|character|figur|sprecher|actor/i,in:/^(in|start|anfang|beginn|position|tc.?in|start.*|in.?tc)$/i,out:/^(out|end|ende|tc.?out|end.*|out.?tc)$/i,len:/länge|length|dauer|duration/i,seq:/^(sequenz|sequence|seq|szene|scene)/i,shot:/^(einstellung|shot|sh)$/i,off:/^off\b/i,text:/dialog|text|line|beschreibung|description/i,note:/not|kommentar|comment/i};
-    const hd=r[0].map(x=>x.trim()),ix={};for(const k in K)ix[k]=hd.findIndex(x=>K[k].test(x));
+    const r=parseCSV(s),K={nr:/^(id|nr|nummer|cue|cue.?(id|nr|nummer)|marker.?id|#)$/i,char:/rolle|charakter|character|figur|sprecher|actor/i,in:/^(in|start|anfang|beginn|position|tc.?in|start.*|in.?tc)$/i,out:/^(out|end|ende|tc.?out|end.*|out.?tc)$/i,len:/länge|length|dauer|duration/i,seq:/^(sequenz|sequence|seq|szene|scene)/i,shot:/^(einstellung|shot|sh)$/i,off:/^off\b/i,text:/dialog|text|line|beschreibung|description/i,note:/not|kommentar|comment/i,sfx:/^(geräusch|sfx|sound)/i,sfxu:/soundly/i};
+    const hd=r[0].map(x=>x.trim()),ix={};for(const k in K)ix[k]=hd.findIndex(x=>K[k].test(x)&&(k!=='sfx'||!K.sfxu.test(x)));
     if(ix.in>=0)r.shift();else Object.assign(ix,{nr:0,char:1,in:2,out:3,text:4,note:5,len:-1});
     lf=guessFps(r.map(l=>({i:(l[ix.in]??'').trim(),o:(l[ix.out]??'').trim(),l:ix.len>=0?l[ix.len]??'':''})));
     if(lf&&rate(lf)[1]!==rate()[1]){if(media)warn=` Achtung: Die Liste zählt mit ${lf} fps, das Projekt mit ${P.fps} fps.`;else{mut();if(P.demo||!P.cues.length)P.fps=lf;else setFps(lf,true)}}
-    for(const l of r){const g=k=>ix[k]>=0?(l[ix[k]]??'').trim():'',i=parseTC(g('in'));let o=parseTC(g('out'));if(o==null&&g('len')){const n=parseTC(g('len'));if(n!=null)o=i+n;else if(/^\d+([.,]\d+)?$/.test(g('len')))o=i+parseFloat(g('len').replace(',','.'))}if(i==null){bad++;continue}items.push({nr:g('nr'),char:g('char'),in:i,out:o>i?o:i+2,text:g('text'),note:g('note'),seq:g('seq'),shot:g('shot'),off:/^(ja|yes|x|1|true|off|wahr)$/i.test(g('off'))})}
+    for(const l of r){const g=k=>ix[k]>=0?(l[ix[k]]??'').trim():'',i=parseTC(g('in'));let o=parseTC(g('out'));if(o==null&&g('len')){const n=parseTC(g('len'));if(n!=null)o=i+n;else if(/^\d+([.,]\d+)?$/.test(g('len')))o=i+parseFloat(g('len').replace(',','.'))}if(i==null){bad++;continue}items.push({nr:g('nr'),char:g('char'),in:i,out:o>i?o:i+2,text:g('text'),note:g('note'),sfx:g('sfx'),sfxu:g('sfxu'),seq:g('seq'),shot:g('shot'),off:/^(ja|yes|x|1|true|off|wahr)$/i.test(g('off'))})}
   }
   if(!items.length)throw Error('Keine Cues gefunden. Erwartet werden Spalten wie Nr; Figur; Text; Beginn; Ende.');
   const c=clip();let sh=0;if(c&&!P.demo&&c.start>0&&items.every(i=>i.in<c.start)&&items.some(i=>i.in<=c.dur))sh=c.start;
@@ -752,7 +755,7 @@ async function importText(s,ext,fname=''){
   for(const i of items){
     const a=snap(i.in+sh),b=snap(i.out+sh);let q=i.nr&&P.cues.find(c=>c.nr===i.nr&&(c.char===i.char||c.text===i.text||Math.abs(c.in-a)<5));
     if(q)up++;else{q=newCue(a,b);q.note=''}
-    Object.assign(q,{in:a,out:Math.max(b,a+1/rate()[0]),char:i.char||'',text:i.text||'',note:i.note||q.note,seq:i.seq||'',shot:i.shot||'',off:!!i.off});if(i.nr)q.nr=i.nr;
+    Object.assign(q,{in:a,out:Math.max(b,a+1/rate()[0]),char:i.char||'',text:i.text||'',note:i.note||q.note,seq:i.seq||'',shot:i.shot||'',off:!!i.off});if(i.nr)q.nr=i.nr;if(i.sfx)q.sfx=i.sfx;if(i.sfxu)q.sfxUrl=i.sfxu;
   }
   sortCues();if(!P.cues.some(c=>c.id===cur)){cur=P.cues[0].id;locate(P.cues[0].in)}SEL=new Set([cur]);save();renderAll();toast(`${items.length-up} Cues neu${up?`, ${up} aktualisiert (Takes bleiben erhalten)`:""}, ${P.fps} fps${sh?', ab Clipanfang gerechnet':''}${bad?`, ${bad} Zeilen ohne gültigen Timecode übersprungen`:''}.`+warn,8000);
 }
@@ -775,7 +778,7 @@ function wav(x,sr,abs,desc,gain=1){ // 24 Bit, Broadcast Wave mit Zeitstempel
 const clean=s=>String(s).replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/^-+|-+$/g,'')||'x';
 const tname=(c,t)=>clean(S.name.replace('{id}',c.nr).replace('{rolle}',c.char||'ohne-Rolle').replace('{seq}',c.seq||'').replace('{shot}',c.shot||'').replace('{take}',String(t.no).padStart(2,'0')).replace('{projekt}',P.name).replace('{tc}',tc(t.at).replace(/\D/g,'')))+'.wav';
 const takeWav=async(c,t)=>{const d=await pcm(t);return d&&wav(d.x,t.sr,t.at+t.nudge/1000,`${c.nr} ${c.char} Take ${t.no}: ${c.text}`,db2(t.gain))};
-const csv=()=>'\uFEFF'+[['Nr','Sequenz','Einstellung','Figur','Off','Text','Beginn','Ende','Länge in Sekunden','Notiz','Status','Takes','Gewählter Take'],...P.cues.map(c=>[c.nr,c.seq??'',c.shot??'',c.char,c.off?'ja':'',c.text,tc(c.in),tc(c.out),(c.out-c.in).toFixed(1).replace('.',','),c.note,c.ok?'Fertig':c.takes.length?'Aufgenommen':'Offen',c.takes.length,bestTake(c)?.no??''])].map(r=>r.map(x=>{x=String(x);if(/^[=+@\t]/.test(x))x="'"+x;return'"'+x.replace(/"/g,'""')+'"'}).join(';')).join('\r\n');
+const csv=()=>'\uFEFF'+[['Nr','Sequenz','Einstellung','Figur','Off','Text','Beginn','Ende','Länge in Sekunden','Notiz','Status','Takes','Gewählter Take','Geräusch','Soundly-Link'],...P.cues.map(c=>[c.nr,c.seq??'',c.shot??'',c.char,c.off?'ja':'',c.text,tc(c.in),tc(c.out),(c.out-c.in).toFixed(1).replace('.',','),c.note,c.ok?'Fertig':c.takes.length?'Aufgenommen':'Offen',c.takes.length,bestTake(c)?.no??'',c.sfx||'',(c.sfxUrl||'').trim()])].map(r=>r.map(x=>{x=String(x);if(/^[=+@\t]/.test(x))x="'"+x;return'"'+x.replace(/"/g,'""')+'"'}).join(';')).join('\r\n');
 const srt=()=>{const b=clip()?.start||0,t=s=>{const m=Math.max(0,Math.round((s-b)*1000)),p=(x,n=2)=>String(Math.floor(x)).padStart(n,'0');return`${p(m/36e5)}:${p(m/6e4%60)}:${p(m/1e3%60)},${p(m%1000,3)}`};return P.cues.filter(c=>c.in>=b).map((c,i)=>`${i+1}\n${t(c.in)} --> ${t(c.out)}\n${c.char?c.char+': ':''}${c.text}\n`).join('\n')};
 let DL;const dlP=(async()=>{try{DL=await window.claude?.use?.('downloads')}catch{}})();
 async function out(name,data){ // auf claude.ai sind WAV und SRT nur im ZIP erlaubt
@@ -896,6 +899,8 @@ function exportDlg(){
 const uniq=F=>{const s={};return F.map(([n,d])=>{const k=s[n]=(s[n]||0)+1;return[k>1?n.replace(/(\.\w+)$/,`_${k}$1`):n,d]})};
 
 /* ---------- Werkzeuge ---------- */
+const webUrl=u=>{try{const x=new URL(String(u||'').trim());return/^(https?|soundly):$/.test(x.protocol)?x.href:''}catch{return''}};
+async function copyText(t,ok){try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;($('dlg').open?$('db'):document.body).append(a);a.select();const r=document.execCommand('copy');a.remove();if(!r)return toast('Kopieren hat nicht geklappt.')}toast(ok)}
 const isOpen=c=>!c.ok&&!c.takes.length,roles=()=>[...new Set(P.cues.map(c=>c.char))].sort();
 const mmss=s=>`${Math.floor(s/60)}:${String(Math.round(s)%60).padStart(2,'0')}`;
 const goCue=id=>{$('dlg').close();multi=false;$('tMulti').setAttribute('aria-pressed',false);tab='text';select(id);$('list').querySelector('.cur')?.scrollIntoView({block:'center'})};
@@ -903,8 +908,8 @@ const setOpen=on=>{onlyOpen=on;$('tOpen').setAttribute('aria-pressed',on)};
 const BACK='<div class="row"><button data-a="back">Alle Werkzeuge</button></div>';
 function tools(){
   if(R)stop(false);
-  const T=[['prog','Fortschritt','Was je Rolle noch offen ist, mit Sprung zum nächsten offenen Cue'],['chk','Liste prüfen','Findet Überschneidungen, zu lange Texte, doppelte IDs und Takes mit Pegelproblemen'],['rep','Suchen und ersetzen','Dialogtexte ändern, Rollen umbenennen oder zusammenlegen'],['shi','Timecodes verschieben','Alle Cues, eine Rolle oder alles ab dem aktuellen Cue versetzen'],['micc','Mikrofon-Check','Misst Raumgeräusch und Sprechpegel und stellt den Eingang ein'],['scr','Sprecherskript','Textliste je Rolle zum Drucken oder Weitergeben']];
-  dlg('Werkzeuge',`<div class="tools">${T.map(([a,t,x])=>`<button data-a="${a}"><strong>${t}</strong><span class="mute">${x}</span></button>`).join('')}</div>`,{prog:toolProg,chk:toolCheck,rep:toolRep,shi:toolShift,micc:toolMic,scr:toolScript});
+  const T=[['prog','Fortschritt','Was je Rolle noch offen ist, mit Sprung zum nächsten offenen Cue'],['chk','Liste prüfen','Findet Überschneidungen, zu lange Texte, doppelte IDs und Takes mit Pegelproblemen'],['rep','Suchen und ersetzen','Dialogtexte ändern, Rollen umbenennen oder zusammenlegen'],['shi','Timecodes verschieben','Alle Cues, eine Rolle oder alles ab dem aktuellen Cue versetzen'],['micc','Mikrofon-Check','Misst Raumgeräusch und Sprechpegel und stellt den Eingang ein'],['sfx','Geräuschliste für Soundly','Suchbegriffe und Links aller Cues sammeln, kopieren und an den Rechner geben'],['scr','Sprecherskript','Textliste je Rolle zum Drucken oder Weitergeben']];
+  dlg('Werkzeuge',`<div class="tools">${T.map(([a,t,x])=>`<button data-a="${a}"><strong>${t}</strong><span class="mute">${x}</span></button>`).join('')}</div>`,{prog:toolProg,chk:toolCheck,rep:toolRep,shi:toolShift,micc:toolMic,sfx:toolSfx,scr:toolScript});
 }
 function toolProg(){
   const row=(name,l,key)=>{const ok=l.filter(c=>c.ok).length,rec=l.filter(c=>!c.ok&&c.takes.length).length,op=l.filter(isOpen),n=l.length||1;
@@ -986,6 +991,14 @@ function toolMic(){
     },
     gain(b){S.ig=+b.dataset.g;levels();save();b.disabled=true;toast(`Eingang steht auf ${S.ig>0?'+':''}${S.ig} dB. Am besten den Check wiederholen.`)}});
 }
+function toolSfx(){
+  const L=[...P.cues].sort((a,b)=>a.in-b.in).filter(c=>c.sfx?.trim()||c.sfxUrl?.trim()),q=x=>'"'+String(/^[=+@\t]/.test(x)?"'"+x:x).replace(/"/g,'""')+'"';
+  dlg('Geräuschliste für Soundly',`${L.length?`<div class="tools">${L.map(c=>`<button data-a="go" data-id="${c.id}"><strong>${esc(c.sfx?.trim()||'Nur Link')}</strong><span class="mute">${esc(c.nr)} · ${esc(c.char||'Ohne Rolle')} · ${tc(c.in)}${c.sfxUrl?.trim()?' · mit Link':''}</span></button>`).join('')}</div><div class="row"><button data-a="copy">Suchbegriffe kopieren</button><button data-a="csv">Liste als CSV</button></div>`:'<p style="margin:0">Noch keine Geräusche. Trage im Reiter „Dialog“ eines Cues einen Suchbegriff oder einen Soundly-Link ein.</p>'}
+  <p class="mute" style="margin:0">Soundly läuft auf Mac und PC, nicht auf dem iPad. Dort fügst du die Suchbegriffe in die Suche ein. Einen Link bekommst du in Soundly per Rechtsklick auf einen Sound unter „Share“, „Copy shareable URL“.</p>
+  <div class="row"><a class="file" href="https://getsoundly.com/" target="_blank" rel="noopener noreferrer">Soundly-Website</a></div>${BACK}`,{back:tools,go(b){$('q').value='';$('fchar').value='';setOpen(false);goCue(b.dataset.id)},
+    copy(){const t=[...new Set(L.map(c=>c.sfx?.trim()).filter(Boolean))];if(!t.length)return toast('Es gibt nur Links, keine Suchbegriffe.');copyText(t.join('\n'),t.length===1?'1 Suchbegriff kopiert.':t.length+' Suchbegriffe kopiert.')},
+    csv(){out(clean(P.name)+'_Geraeusche.csv',enc('\uFEFF'+[['Nr','Beginn','Ende','Figur','Geräusch','Soundly-Link'],...L.map(c=>[c.nr,tc(c.in),tc(c.out),c.char,c.sfx||'',(c.sfxUrl||'').trim()])].map(r=>r.map(q).join(';')).join('\r\n')))}});
+}
 function scriptHTML(role,ctxOn,big){
   const all=[...P.cues].sort((a,b)=>a.in-b.in),l=all.filter(c=>role===null||c.char===role),name=role===null?'Alle Rollen':role||'Ohne Rolle';
   const rows=l.map(c=>{const i=all.indexOf(c),p=ctxOn&&role!==null?all[i-1]:null,k=p&&p.char!==role&&c.in-p.out<5;
@@ -1021,8 +1034,8 @@ $('bTalent').onclick=()=>{document.body.classList.add('talent');dirty=true;try{d
 $('tout').onclick=()=>{document.body.classList.remove('talent');dirty=true;if(document.fullscreenElement)document.exitFullscreen()};
 $('detail').addEventListener('input',e=>{
   const c=cue(),t=e.target,id=t.id;if(!c)return;
-  const k={eNr:'nr',eChar:'char',eText:'text',eNote:'note',eSeq:'seq',eShot:'shot'}[id];
-  if(k){mut(id+cur);c[k]=t.value;save();renderList();if(k==='text')$('eLen').textContent=`${(c.out-c.in).toFixed(2)} s, ${(c.text.length/(c.out-c.in)).toFixed(0)} Z/s`}
+  const k={eNr:'nr',eChar:'char',eText:'text',eNote:'note',eSeq:'seq',eShot:'shot',eSfx:'sfx',eSfxU:'sfxUrl'}[id];
+  if(k){mut(id+cur);c[k]=t.value;save();renderList();if(k==='sfxUrl'){const u=webUrl(t.value),g=$('sfxGo');g.hidden=!u;if(u)g.href=u;else g.removeAttribute('href')}if(k==='text')$('eLen').textContent=`${(c.out-c.in).toFixed(2)} s, ${(c.text.length/(c.out-c.in)).toFixed(0)} Z/s`}
   if(t.dataset.g){mut(id);const k=c.takes.find(x=>x.id===t.dataset.g);k.gain=+t.value;t.parentElement.firstChild.data=`Pegel ${k.gain>0?'+':''}${k.gain} dB`;save();drawWave(t.closest('.take').querySelector('canvas'),k,c)}
   if(t.dataset.note){mut(id);c.takes.find(x=>x.id===t.dataset.note).note=t.value;save()}
 });
@@ -1038,8 +1051,9 @@ $('detail').addEventListener('change',e=>{
 });
 $('detail').addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const c=cue(),a=b.dataset.a,t=c?.takes.find(x=>x.id===b.closest('[data-t]')?.dataset.t),done=()=>{save();renderList();renderDetail()};
+  if(a==='sfxc')return c.sfx?.trim()?copyText(c.sfx.trim(),'Suchbegriff kopiert.'):toast('Bitte zuerst einen Suchbegriff eintragen.');
   if(a==='move'){mut();const d=snap(pos)-c.in;c.in+=d;c.out+=d;sortCues();done()}
-  if(a==='dup'){mut();const l=c.out-c.in,q=newCue(c.out,c.out+l);Object.assign(q,{char:c.char,text:c.text,note:c.note,cd:c.cd&&{...c.cd}});cur=q.id;SEL=new Set([cur]);done()}
+  if(a==='dup'){mut();const l=c.out-c.in,q=newCue(c.out,c.out+l);Object.assign(q,{char:c.char,text:c.text,note:c.note,sfx:c.sfx,sfxUrl:c.sfxUrl,cd:c.cd&&{...c.cd}});cur=q.id;SEL=new Set([cur]);done()}
   if(a==='split'){const p=snap(pos);if(p<=c.in||p>=c.out)return toast('Der Positionszeiger muss innerhalb des Cues stehen.');mut();const w=c.text.split(' '),n=Math.round(w.length*(p-c.in)/(c.out-c.in)),q=newCue(p,c.out);q.char=c.char;q.text=w.slice(n).join(' ');c.text=w.slice(0,n).join(' ');c.out=p;done()}
   if(a==='renum'){mut();sortCues();P.cues.forEach((q,i)=>q.nr=String(101+i));done()}
   if(a==='del'){mut();const s=new Set(multi?[...SEL,cur]:[cur]),i=P.cues.indexOf(c);P.cues=P.cues.filter(q=>!s.has(q.id));cur=P.cues[Math.min(i,P.cues.length-1)]?.id??null;SEL=new Set(cur?[cur]:[]);save();renderAll();toast('Gelöscht. „Rückgängig“ holt es zurück.')}
