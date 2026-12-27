@@ -554,15 +554,15 @@ function renderDetail(){
     <div class="g2">${F('eSfx','Geräusch (Suchbegriff)',c.sfx||'','placeholder="door metal close"')}${F('eSfxU','Soundly-Link',c.sfxUrl||'','inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://…"')}</div>
     <div class="row"><button data-a="sfxc">Suchbegriff kopieren</button><a class="file" id="sfxGo" target="_blank" rel="noopener noreferrer"${webUrl(c.sfxUrl)?` href="${esc(webUrl(c.sfxUrl))}"`:' hidden'}>Link öffnen</a></div>
     ${CK('eOk','Cue ist fertig',c.ok)}
-    <div class="row"><button data-a="move">Cue zum Positionszeiger</button><button data-a="dup">Duplizieren</button><button data-a="split">Am Zeiger teilen</button><button data-a="renum">IDs neu vergeben</button><button data-a="del">Löschen</button></div>`;
+    <div class="row"><button data-a="move">Cue zum Positionszeiger</button><button data-a="dup">Duplizieren</button><button data-a="split">Am Zeiger teilen</button><button data-a="el">KI-Take (ElevenLabs)</button><button data-a="renum">IDs neu vergeben</button><button data-a="del">Löschen</button></div>`;
   }else{
     d.innerHTML=c.takes.length?[...c.takes].reverse().map(t=>`<div class="take${bestTake(c)===t?' best':''}" data-t="${t.id}">
-     <div class="row"><button data-a="best"${bestTake(c)===t?' aria-pressed="true"':''}>Take ${t.no}</button><span class="stars">${[1,2,3].map(n=>`<button data-a="rate" data-n="${n}" class="${n<=t.rating?'y':''}" aria-label="${n} Sterne">★</button>`).join('')}</span><span class="mute tc">${t.len.toFixed(1)} s${t.peak>=.99?', übersteuert':''}</span></div>
+     <div class="row"><button data-a="best"${bestTake(c)===t?' aria-pressed="true"':''}>Take ${t.no}</button><span class="stars">${[1,2,3].map(n=>`<button data-a="rate" data-n="${n}" class="${n<=t.rating?'y':''}" aria-label="${n} Sterne">★</button>`).join('')}</span><span class="mute tc">${t.len.toFixed(1)} s${t.peak>=.99?', übersteuert':''}${t.ai?', KI-Stimme':''}</span></div>
      <canvas data-w="${t.id}"></canvas>
      <div class="row"><button data-a="n" data-n="-1f">−1 Bild</button><button data-a="n" data-n="-10">−10</button><span class="tc">${t.nudge>0?'+':''}${Math.round(t.nudge)} ms</span><button data-a="n" data-n="10">+10</button><button data-a="n" data-n="1f">+1 Bild</button></div>
      <label>Pegel ${t.gain>0?'+':''}${t.gain} dB<input type="range" min="-18" max="18" step="1" value="${t.gain}" data-g="${t.id}" id="g${t.id}"></label>
      <input data-note="${t.id}" id="n${t.id}" placeholder="Kommentar zum Take" aria-label="Kommentar" value="${esc(t.note)}">
-     <div class="row"><button data-a="align">Am O-Ton ausrichten</button><button data-a="wav">WAV</button><button data-a="tdel">Löschen</button></div></div>`).join(''):'<p class="mute">Noch keine Takes. Mit Record startet die Aufnahme nach dem Vorzähler.</p>';
+     <div class="row"><button data-a="align">Am O-Ton ausrichten</button><button data-a="wav">WAV</button><button data-a="tdel">Löschen</button></div></div>`).join(''):'<p class="mute">Noch keine Takes. Mit Record startet die Aufnahme nach dem Vorzähler.</p>';d.insertAdjacentHTML('afterbegin','<div class="row" style="margin-bottom:8px"><button data-a="el">KI-Take mit ElevenLabs erzeugen</button></div>');
     d.querySelectorAll('canvas').forEach(w=>drawWave(w,c.takes.find(t=>t.id===w.dataset.w),c));
   }
 }
@@ -908,8 +908,8 @@ const setOpen=on=>{onlyOpen=on;$('tOpen').setAttribute('aria-pressed',on)};
 const BACK='<div class="row"><button data-a="back">Alle Werkzeuge</button></div>';
 function tools(){
   if(R)stop(false);
-  const T=[['prog','Fortschritt','Was je Rolle noch offen ist, mit Sprung zum nächsten offenen Cue'],['chk','Liste prüfen','Findet Überschneidungen, zu lange Texte, doppelte IDs und Takes mit Pegelproblemen'],['rep','Suchen und ersetzen','Dialogtexte ändern, Rollen umbenennen oder zusammenlegen'],['shi','Timecodes verschieben','Alle Cues, eine Rolle oder alles ab dem aktuellen Cue versetzen'],['micc','Mikrofon-Check','Misst Raumgeräusch und Sprechpegel und stellt den Eingang ein'],['sfx','Geräuschliste für Soundly','Suchbegriffe und Links aller Cues sammeln, kopieren und an den Rechner geben'],['scr','Sprecherskript','Textliste je Rolle zum Drucken oder Weitergeben']];
-  dlg('Werkzeuge',`<div class="tools">${T.map(([a,t,x])=>`<button data-a="${a}"><strong>${t}</strong><span class="mute">${x}</span></button>`).join('')}</div>`,{prog:toolProg,chk:toolCheck,rep:toolRep,shi:toolShift,micc:toolMic,sfx:toolSfx,scr:toolScript});
+  const T=[['prog','Fortschritt','Was je Rolle noch offen ist, mit Sprung zum nächsten offenen Cue'],['chk','Liste prüfen','Findet Überschneidungen, zu lange Texte, doppelte IDs und Takes mit Pegelproblemen'],['rep','Suchen und ersetzen','Dialogtexte ändern, Rollen umbenennen oder zusammenlegen'],['shi','Timecodes verschieben','Alle Cues, eine Rolle oder alles ab dem aktuellen Cue versetzen'],['micc','Mikrofon-Check','Misst Raumgeräusch und Sprechpegel und stellt den Eingang ein'],['sfx','Geräuschliste für Soundly','Suchbegriffe und Links aller Cues sammeln, kopieren und an den Rechner geben'],['el','Stimmen mit ElevenLabs','Takes per KI aus dem Dialogtext erzeugen, mit einer Stimme je Rolle'],['scr','Sprecherskript','Textliste je Rolle zum Drucken oder Weitergeben']];
+  dlg('Werkzeuge',`<div class="tools">${T.map(([a,t,x])=>`<button data-a="${a}"><strong>${t}</strong><span class="mute">${x}</span></button>`).join('')}</div>`,{prog:toolProg,chk:toolCheck,rep:toolRep,shi:toolShift,micc:toolMic,sfx:toolSfx,el:()=>toolEl(),scr:toolScript});
 }
 function toolProg(){
   const row=(name,l,key)=>{const ok=l.filter(c=>c.ok).length,rec=l.filter(c=>!c.ok&&c.takes.length).length,op=l.filter(isOpen),n=l.length||1;
@@ -999,6 +999,96 @@ function toolSfx(){
     copy(){const t=[...new Set(L.map(c=>c.sfx?.trim()).filter(Boolean))];if(!t.length)return toast('Es gibt nur Links, keine Suchbegriffe.');copyText(t.join('\n'),t.length===1?'1 Suchbegriff kopiert.':t.length+' Suchbegriffe kopiert.')},
     csv(){out(clean(P.name)+'_Geraeusche.csv',enc('\uFEFF'+[['Nr','Beginn','Ende','Figur','Geräusch','Soundly-Link'],...L.map(c=>[c.nr,tc(c.in),tc(c.out),c.char,c.sfx||'',(c.sfxUrl||'').trim()])].map(r=>r.map(q).join(';')).join('\r\n')))}});
 }
+/* ElevenLabs: Take aus dem Dialogtext erzeugen. Der Schlüssel liegt nur auf diesem Gerät (nicht im Projekt). */
+const EL='https://api.elevenlabs.io',ELM={eleven_multilingual_v2:['Multilingual v2 (natürlich, Standard)',1],eleven_v3:['Eleven v3 (ausdrucksstark)',1],eleven_flash_v2_5:['Flash v2.5 (schnell, halber Preis)',.5]};
+let elKey=null,elVoices=null;
+const elCfg=()=>{const g={model:'eleven_multilingual_v2',speed:1,stab:.5,...S.el};if(!ELM[g.model])g.model='eleven_multilingual_v2';return g};
+async function elGetKey(){if(elKey==null){const k=await get('el');elKey=k?.key||''}return elKey}
+async function elFetch(path,o={}){
+  const key=await elGetKey();if(!key)throw Error('Bitte zuerst unter Werkzeuge, Stimmen mit ElevenLabs, den API-Schlüssel eintragen.');
+  if(navigator.onLine===false)throw Error('Keine Internetverbindung.');
+  let r;try{r=await fetch(EL+path,{...o,headers:{'xi-api-key':key,...(o.body?{'content-type':'application/json'}:{})}})}catch{throw Error('ElevenLabs ist nicht erreichbar. Bitte Internet prüfen. In der claude.ai-Vorschau ist der Zugriff gesperrt, dort bitte die Web-App nutzen.')}
+  if(!r.ok){let m='';try{const d=(await r.json()).detail;m=typeof d==='string'?d:d?.message||d?.[0]?.msg||''}catch{}
+    throw Error(r.status===402||/quota|credit/i.test(m)?'Nicht genug Credits bei ElevenLabs. '+m:r.status===401&&/invalid api key/i.test(m)?'Der API-Schlüssel ist ungültig.':r.status===401?'Dem Schlüssel fehlt eine Berechtigung'+(m?': '+m:'.'):r.status===429?'ElevenLabs ist gerade ausgelastet. Bitte gleich noch einmal versuchen.':'ElevenLabs meldet Fehler '+r.status+(m?': '+m:''))}
+  return r;
+}
+async function elCredits(){try{const j=await(await elFetch('/v1/user/subscription')).json();return j.character_limit-j.character_count}catch{return null}}
+const elText=c=>String(c.text||'').replace(/\s+/g,' ').trim();
+const elCost=n=>{const f=ELM[elCfg().model][1];return{cr:Math.ceil(n*f),usd:n/1000*(f<1?.04:.08)}};
+const elMoney=k=>`etwa ${k.cr.toLocaleString('de-DE')} Credits (${k.usd.toFixed(k.usd<.1?3:2).replace('.',',')} $ zum API-Preis)`;
+const elShowCredits=()=>elCredits().then(n=>{const e=$('elR');if(n!=null&&e)e.textContent=`Noch ${n.toLocaleString('de-DE')} Credits im Konto.`});
+async function elMake(c){
+  const vid=P.voices?.[c.char||''];if(!vid)throw Error(`Für ${c.char||'Cues ohne Rolle'} ist noch keine Stimme gewählt.`);
+  const txt=elText(c);if(!txt)throw Error(`Cue ${c.nr} hat keinen Dialogtext.`);
+  const g=elCfg(),i=P.cues.indexOf(c),body={text:txt,model_id:g.model,voice_settings:{stability:+g.stab,similarity_boost:.75,speed:+g.speed}};
+  if(g.model!=='eleven_v3'){const p=elText(P.cues[i-1]||{}),n=elText(P.cues[i+1]||{});if(p)body.previous_text=p;if(n)body.next_text=n}
+  const ab=await(await elFetch(`/v1/text-to-speech/${encodeURIComponent(vid)}?output_format=pcm_24000`,{method:'POST',body:JSON.stringify(body)})).arrayBuffer();
+  const sr=24000,dv=new DataView(ab),x=new Float32Array(ab.byteLength>>1);let pk=0;
+  for(let k=0;k<x.length;k++){x[k]=dv.getInt16(k*2,true)/32768;pk=Math.max(pk,Math.abs(x[k]))}
+  if(x.length<sr*.05)throw Error('ElevenLabs hat kein Audio geliefert.');
+  const gg=new Float32Array(Math.floor(x.length/(sr/200))),name=elVoices?.find(v=>v.voice_id===vid)?.name||P.voiceNames?.[vid]||'ElevenLabs';
+  const t={id:uid(),no:1+Math.max(0,...c.takes.map(t=>t.no)),at:c.in,len:x.length/sr,sr,nudge:0,gain:0,rating:0,note:'KI-Stimme '+name,peak:pk,when:new Date().toISOString(),ai:1};
+  pcmCache.set(t.id,{x,g:gg});await put('t:'+t.id,{x:x.buffer.slice(0),g:gg.buffer.slice(0)});
+  c.takes.push(t);c.best=t.id;return t;
+}
+async function elCue(c){
+  if(!c)return;if(R)await stop(false);
+  if(!await elGetKey())return toolEl('Trage zuerst deinen ElevenLabs-Schlüssel ein.');
+  if(!P.voices?.[c.char||''])return toolEl(`Wähle zuerst eine Stimme für ${c.char||'Cues ohne Rolle'}.`);
+  const n=elText(c).length;if(!n)return toast('Dieser Cue hat keinen Dialogtext.');
+  dlg('Take mit ElevenLabs',`<p style="margin:0"><strong>${esc(c.nr)} · ${esc(c.char||'Ohne Rolle')}</strong><br>${esc(elText(c))}</p>
+  <p class="mute" style="margin:0">${n} Zeichen, ${elMoney(elCost(n))}. Cue-Länge ${(c.out-c.in).toFixed(1).replace('.',',')} s. <span id="elR"></span></p>
+  <div class="row"><button data-a="go">Erzeugen</button><button data-a="set">Stimmen und Einstellungen</button></div>`,{
+    set(){toolEl()},
+    async go(b){if(b.disabled)return;b.disabled=true;b.textContent='Wird erzeugt …';mut();
+      try{const t=await elMake(c);save();tab='takes';$('dlg').close();toast(`Take ${t.no} erzeugt: ${t.len.toFixed(1).replace('.',',')} s, der Cue hat ${(c.out-c.in).toFixed(1).replace('.',',')} s.${t.len>c.out-c.in+.3?' Zu lang? Unter Einstellungen das Tempo erhöhen.':''}`,8000)}
+      catch(e){undo.pop();$('bUndo').disabled=!undo.length;b.disabled=false;b.textContent='Erzeugen';toast(e.message,9000)}}
+  });
+  elShowCredits();
+}
+async function toolEl(msg){
+  const key=await elGetKey(),g=elCfg(),L=roles(),cs=cue()?.char??L[0]??'';
+  dlg('Stimmen mit ElevenLabs',`${msg?`<p style="margin:0"><strong>${esc(msg)}</strong></p>`:''}
+  <label>API-Schlüssel<input id="elK" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(key)}" placeholder="sk_…"></label>
+  <p class="mute" style="margin:0">Den Schlüssel legst du auf elevenlabs.io unter Developers, API Keys an. Am sichersten mit Kreditlimit und nur den Rechten für Text to Speech und Voices. Er bleibt auf diesem Gerät und kommt nicht in Projektsicherungen.</p>
+  <div class="row"><button data-a="load">${elVoices?'Stimmen neu laden':'Stimmen laden'}</button><span class="mute" id="elR"></span></div>
+  <div class="g2"><label>Modell<select id="elM">${OPT(Object.fromEntries(Object.entries(ELM).map(([k,v])=>[k,v[0]])),g.model)}</select></label>${N('elS','Tempo (0,7 bis 1,2)',g.speed,'min="0.7" max="1.2" step="0.05"')}</div>
+  ${N('elT','Stabilität (0 bis 1, höher klingt gleichmäßiger)',g.stab,'min="0" max="1" step="0.05"')}
+  <h3>Stimme je Rolle</h3>${elVoices?`<div class="g2">${L.map(r=>`<label>${esc(r||'Ohne Rolle')}<select data-role="${esc(r)}"><option value="">Keine</option>${elVoices.map(v=>`<option value="${esc(v.voice_id)}"${P.voices?.[r]===v.voice_id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label>`).join('')}</div>`:`<p class="mute" style="margin:0">Mit „Stimmen laden“ holst du die Stimmen aus deinem ElevenLabs-Konto.${Object.keys(P.voices||{}).length?' Bereits zugeordnet: '+esc(Object.entries(P.voices).map(([r,v])=>(r||'Ohne Rolle')+' → '+(P.voiceNames?.[v]||v)).join(', ')):''}</p>`}
+  <h3>Mehrere Cues</h3><div class="row"><select id="elB" style="flex:1" aria-label="Rolle">${OPT(Object.fromEntries(L.map(r=>[r,r||'Ohne Rolle'])),cs)}</select><button data-a="batch">Alle Cues ohne Take erzeugen</button></div>
+  <p class="mute" style="margin:0">Kosten laut ElevenLabs (Stand Dezember 2026): Multilingual v2 und v3 1 Credit je Zeichen, über die API 0,08 $ je 1000 Zeichen. Flash 0,5 Credits, 0,04 $.</p>${BACK}`,{
+    back:tools,
+    change(el){
+      if(el.id==='elK'){elKey=el.value.trim();el.value=elKey;elVoices=null;put('el',{key:elKey});toast(elKey?'Schlüssel gespeichert.':'Schlüssel entfernt.');return}
+      if(el.id==='elM'){S.el={...elCfg(),model:el.value};save()}
+      if(el.id==='elS'||el.id==='elT'){const[a,b]=el.id==='elS'?[.7,1.2]:[0,1],x=parseFloat(String(el.value).replace(',','.'));if(isNaN(x))return el.value=elCfg()[el.id==='elS'?'speed':'stab'];const v=Math.min(b,Math.max(a,x));el.value=v;S.el={...elCfg(),[el.id==='elS'?'speed':'stab']:v};save()}
+      if(el.dataset.role!=null){mut('elv'+el.dataset.role);P.voices={...P.voices};P.voiceNames={...P.voiceNames};if(el.value){P.voices[el.dataset.role]=el.value;P.voiceNames[el.value]=el.selectedOptions[0].textContent}else delete P.voices[el.dataset.role];save()}
+    },
+    async load(b){b.disabled=true;b.textContent='Lädt …';
+      try{let V=[],tok='';for(let i=0;i<10;i++){const j=await(await elFetch('/v2/voices?page_size=100&include_total_count=false'+(tok?'&next_page_token='+encodeURIComponent(tok):''))).json();V.push(...j.voices);if(!j.has_more||!j.next_page_token)break;tok=j.next_page_token}
+        elVoices=V.map(v=>({voice_id:v.voice_id,name:v.name+(v.labels?.accent||v.labels?.gender?` (${[v.labels.gender,v.labels.accent].filter(Boolean).join(', ')})`:'')})).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+        toolEl(elVoices.length?'':'In deinem Konto sind keine Stimmen.');}
+      catch(e){b.disabled=false;b.textContent='Stimmen laden';toast(e.message,9000)}},
+    batch(){
+      const r=$('elB').value,list=P.cues.filter(c=>(c.char||'')===r&&!c.takes.length&&elText(c));
+      if(!list.length)return toast('Diese Rolle hat keine Cues ohne Take.');
+      if(!P.voices?.[r])return toast(`Bitte zuerst eine Stimme für ${r||'Cues ohne Rolle'} wählen.`);
+      const n=list.reduce((s,c)=>s+elText(c).length,0);let stop=false;
+      dlg('Mehrere Takes erzeugen',`<p style="margin:0">${list.length} Cues von <strong>${esc(r||'Ohne Rolle')}</strong>, ${n.toLocaleString('de-DE')} Zeichen, ${elMoney(elCost(n))}.</p><p class="mute" style="margin:0" id="elR"></p><p style="margin:0" id="elP"></p>
+      <div class="row"><button data-a="go">Erzeugen</button><button data-a="halt">Abbrechen</button></div>`,{
+        close(){stop=true},
+        halt(){if($('elP').textContent&&!stop){stop=true}else $('dlg').close()},
+        async go(b){if(b.disabled)return;b.disabled=true;mut();let ok=0;
+          for(const c of list){if(stop)break;$('elP').textContent=`Cue ${c.nr} wird erzeugt (${ok+1} von ${list.length}) …`;
+            try{await elMake(c);ok++;save()}catch(e){toast(e.message,9000);break}}
+          if(!ok){undo.pop();$('bUndo').disabled=!undo.length}
+          if($('dlg').open&&$('elP')){$('elP').textContent=`${ok} von ${list.length} Takes erzeugt.`;b.hidden=true;$('db').querySelector('[data-a=halt]').textContent='Fertig';stop=true}
+          else toast(`${ok} von ${list.length} Takes erzeugt.`)}
+      });elShowCredits();
+    }
+  });
+  if(key)elShowCredits();
+}
 function scriptHTML(role,ctxOn,big){
   const all=[...P.cues].sort((a,b)=>a.in-b.in),l=all.filter(c=>role===null||c.char===role),name=role===null?'Alle Rollen':role||'Ohne Rolle';
   const rows=l.map(c=>{const i=all.indexOf(c),p=ctxOn&&role!==null?all[i-1]:null,k=p&&p.char!==role&&c.in-p.out<5;
@@ -1051,6 +1141,7 @@ $('detail').addEventListener('change',e=>{
 });
 $('detail').addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const c=cue(),a=b.dataset.a,t=c?.takes.find(x=>x.id===b.closest('[data-t]')?.dataset.t),done=()=>{save();renderList();renderDetail()};
+  if(a==='el')return elCue(c);
   if(a==='sfxc')return c.sfx?.trim()?copyText(c.sfx.trim(),'Suchbegriff kopiert.'):toast('Bitte zuerst einen Suchbegriff eintragen.');
   if(a==='move'){mut();const d=snap(pos)-c.in;c.in+=d;c.out+=d;sortCues();done()}
   if(a==='dup'){mut();const l=c.out-c.in,q=newCue(c.out,c.out+l);Object.assign(q,{char:c.char,text:c.text,note:c.note,sfx:c.sfx,sfxUrl:c.sfxUrl,cd:c.cd&&{...c.cd}});cur=q.id;SEL=new Set([cur]);done()}
@@ -1093,7 +1184,7 @@ new ResizeObserver(()=>dirty=true).observe($('stage'));document.fonts?.ready.the
   if(cur)SEL.add(cur);
   try{navigator.storage?.persist?.()}catch{}
   // verwaiste Audiodaten aufräumen
-  if(idb)try{const k=await tx('readonly',s=>s.getAllKeys()),keep=new Set(['project','settings','view',...P.clips.flatMap(c=>['c:'+c.id,'m:'+c.id]),...P.cues.flatMap(c=>c.takes.map(t=>'t:'+t.id))]);for(const x of k)if(!keep.has(x))await tx('readwrite',s=>s.delete(x))}catch{}
+  if(idb)try{const k=await tx('readonly',s=>s.getAllKeys()),keep=new Set(['project','settings','view','el',...P.clips.flatMap(c=>['c:'+c.id,'m:'+c.id]),...P.cues.flatMap(c=>c.takes.map(t=>'t:'+t.id))]);for(const x of k)if(!keep.has(x))await tx('readwrite',s=>s.delete(x))}catch{}
   renderAll();transUI();frame();
 })();
 window.__adr={get P(){return P},get S(){return S},get R(){return R},get pos(){return pos},tc,parseTC,readTC,wav,zip,unzip,csv,srt,start,stop,align,importText,importFiles,beepTimes,get ctx(){return ctx},get mic(){return micIn},sig,align,audio,pcm,makeTakes,setMic(s){micStream=s}};
